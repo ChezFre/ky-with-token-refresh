@@ -6,7 +6,12 @@ export function getToken() {
   return token;
 }
 
-export function setToken(newToken: string) {
-  token = newToken;
-  localStorage.setItem(KEY, newToken);
+export function setToken(newToken: string | null) {
+  token = newToken ?? "";
+
+  if (newToken) {
+    localStorage.setItem(KEY, newToken);
+  } else {
+    localStorage.removeItem(KEY);
+  }
 }

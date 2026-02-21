@@ -1,75 +1,18 @@
-# React + TypeScript + Vite
+# ky with JWT interceptors
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+This project uses `ky` with `@tanstack/query` to simulate a custom refresh logic for a `jwt` refresh flow when backend returns `401 Unauthorized`.
 
-Currently, two official plugins are available:
+The backend is mocked via `msw` and returns a status code `401` as long as the `Authorization` header does not contain `Bearer valid-token"` (see `/src/mocks/handlers.ts`)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Flow
 
-## React Compiler
+1. A request to the BE is made with an invalid token
+2. The backend responds with a `401` status code
+3. A request to `/auth/refresh` is made. All requests to the backend are blocked until `/auth/refresh` returns a response (always `valid-token`)
+4. The new token is stored
+5. The original request that responded with a `401` is retried
+6. The other request that was blocked will automatically continue with the new `valid-token`
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+The button `Retry invalid flow` removes the token and clears out the query cache.
 
-Note: This will impact Vite dev & build performances.
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+When retying the invalid flow the second request may also go out to the backend and return a `401`, this is likely because the second request happens so fast that the promise has not yet been set. However, the `/auth/refresh` call is still executed only once.

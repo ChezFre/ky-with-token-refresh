@@ -6,21 +6,10 @@ let refreshPromise: null | Promise<void> = null;
 export async function doRefreshToken() {
   if (refreshPromise) return refreshPromise;
 
-  // refreshPromise = new Promise<string>((resolve) => {
-  //   setTimeout(() => {
-  //     const newToken = "new-token-" + Math.random().toString(16).slice(2);
-  //     resolve(newToken);
-  //   }, 1000);
-  // })
-  //   .then((token) => {
-  //     setToken(token);
-  //   })
-  //   .finally(() => {
-  //     refreshPromise = null;
-  //   });
-
   refreshPromise = ky
-    .post("https://example.com/auth/refresh")
+    .post("auth/refresh", {
+      prefixUrl: "https://official-joke-api.appspot.com/",
+    })
     .json<{ token: string }>()
     .then(({ token }) => {
       setToken(token);
@@ -31,3 +20,5 @@ export async function doRefreshToken() {
 
   return refreshPromise;
 }
+
+export const isRefreshing = () => !!refreshPromise;
