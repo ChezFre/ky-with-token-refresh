@@ -15,4 +15,4 @@ The backend is mocked via `msw` and returns a status code `401` as long as the `
 
 The button `Retry invalid flow` removes the token and clears out the query cache.
 
-When retying the invalid flow the second request may also go out to the backend and return a `401`, this is likely because the second request happens so fast that the promise has not yet been set. However, the `/auth/refresh` call is still executed only once.
+When retying the invalid flow the second request will also go out to the backend and return a `401`, this is because the second request starts before the backend responded to the first request, which can be verified from the waterfall in the network tab.
